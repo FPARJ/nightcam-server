@@ -1,0 +1,1079 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NightCam FaceTime & Chat</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #000;
+            color: #fff;
+            height: 100vh;
+            overflow: hidden;
+        }
+        #app {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+        
+        #header {
+            padding: 15px;
+            text-align: center;
+            background: #1c1c1e;
+            border-bottom: 1px solid #333;
+            z-index: 100;
+        }
+        #header h1 {
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+        #my-code {
+            font-size: 24px;
+            font-weight: 700;
+            color: #4a9eff;
+            letter-spacing: 6px;
+        }
+        
+        #server-selector {
+            margin-top: 10px;
+            padding: 10px;
+            background: #2c2c2e;
+            border-radius: 10px;
+        }
+        #server-url-input {
+            width: 70%;
+            padding: 8px;
+            border-radius: 8px;
+            border: 1px solid #333;
+            background: #1c1c1e;
+            color: #fff;
+            font-size: 14px;
+        }
+        #connect-btn {
+            padding: 8px 15px;
+            margin-left: 5px;
+            background: #4a9eff;
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .ip-list {
+            margin-top: 8px;
+            font-size: 12px;
+            color: #888;
+        }
+        .ip-item {
+            display: inline-block;
+            padding: 3px 8px;
+            margin: 2px;
+            background: #333;
+            border-radius: 12px;
+            cursor: pointer;
+        }
+        .ip-item:hover {
+            background: #4a9eff;
+            color: #fff;
+        }
+        
+        #nav-tabs {
+            display: flex;
+            background: #1c1c1e;
+            border-bottom: 1px solid #333;
+        }
+        .nav-tab {
+            flex: 1;
+            padding: 15px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 600;
+        }
+        .nav-tab:hover { background: #2c2c2e; }
+        .nav-tab.active {
+            background: #4a9eff;
+            color: #fff;
+        }
+        
+        #main-content {
+            flex: 1;
+            overflow: hidden;
+            position: relative;
+        }
+        .view {
+            display: none;
+            height: 100%;
+            overflow-y: auto;
+        }
+        .view.active { display: block; }
+        
+        .list-item {
+            padding: 15px 20px;
+            border-bottom: 1px solid #333;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: background 0.2s;
+        }
+        .list-item:hover { background: #1c1c1e; }
+        .list-item-info h3 {
+            font-size: 16px;
+            margin-bottom: 3px;
+        }
+        .list-item-info p {
+            font-size: 13px;
+            color: #888;
+        }
+        .list-item-actions {
+            display: flex;
+            gap: 10px;
+        }
+        .action-btn {
+            padding: 8px 15px;
+            border-radius: 15px;
+            border: none;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+        }
+        .call-btn { background: #34c759; color: #fff; }
+        .msg-btn { background: #4a9eff; color: #fff; }
+        .delete-btn { background: #ff3b30; color: #fff; padding: 5px 10px; }
+        
+        #create-group-btn {
+            position: fixed;
+            bottom: 80px;
+            right: 20px;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: #4a9eff;
+            color: #fff;
+            border: none;
+            font-size: 30px;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(74, 158, 255, 0.4);
+            z-index: 50;
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.9);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-content {
+            background: #1c1c1e;
+            border-radius: 20px;
+            padding: 25px;
+            width: 90%;
+            max-width: 400px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        .modal h2 {
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        .modal-input {
+            width: 100%;
+            padding: 12px;
+            border-radius: 10px;
+            border: 1px solid #333;
+            background: #2c2c2e;
+            color: #fff;
+            margin-bottom: 15px;
+            font-size: 16px;
+        }
+        .modal-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        .modal-btn {
+            flex: 1;
+            padding: 12px;
+            border-radius: 10px;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+        }
+        .modal-btn.primary { background: #4a9eff; color: #fff; }
+        .modal-btn.secondary { background: #333; color: #fff; }
+        
+        .member-list {
+            max-height: 200px;
+            overflow-y: auto;
+            margin: 15px 0;
+        }
+        .member-item {
+            padding: 10px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+            border-radius: 8px;
+        }
+        .member-item:hover { background: #2c2c2e; }
+        .member-item input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+        }
+        
+        #chat-view {
+            display: none;
+            flex-direction: column;
+            height: 100%;
+        }
+        #chat-view.active { display: flex; }
+        #chat-header {
+            padding: 15px;
+            background: #1c1c1e;
+            border-bottom: 1px solid #333;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        #chat-header h2 { font-size: 18px; }
+        #chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .message {
+            max-width: 70%;
+            padding: 12px 15px;
+            border-radius: 18px;
+            word-wrap: break-word;
+        }
+        .message.sent {
+            align-self: flex-end;
+            background: #4a9eff;
+            border-bottom-right-radius: 4px;
+        }
+        .message.received {
+            align-self: flex-start;
+            background: #2c2c2e;
+            border-bottom-left-radius: 4px;
+        }
+        .message-sender {
+            font-size: 12px;
+            color: #888;
+            margin-bottom: 3px;
+        }
+        .message-time {
+            font-size: 11px;
+            color: rgba(255,255,255,0.6);
+            margin-top: 5px;
+            text-align: right;
+        }
+        #chat-input-area {
+            padding: 15px;
+            background: #1c1c1e;
+            border-top: 1px solid #333;
+            display: flex;
+            gap: 10px;
+        }
+        #chat-input {
+            flex: 1;
+            padding: 12px 15px;
+            border-radius: 20px;
+            border: 1px solid #333;
+            background: #2c2c2e;
+            color: #fff;
+            font-size: 16px;
+        }
+        #send-btn, #video-call-btn {
+            padding: 12px 20px;
+            border-radius: 20px;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+        }
+        #send-btn { background: #4a9eff; color: #fff; }
+        #video-call-btn { background: #34c759; color: #fff; }
+        
+        #video-box {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: #000;
+            z-index: 2000;
+        }
+        #remote-video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        #local-video {
+            position: absolute;
+            bottom: 100px;
+            right: 20px;
+            width: 150px;
+            height: 200px;
+            border-radius: 15px;
+            object-fit: cover;
+            border: 3px solid #4a9eff;
+        }
+        #call-controls {
+            position: absolute;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 20px;
+        }
+        #end-call-btn {
+            padding: 15px 40px;
+            border-radius: 30px;
+            border: none;
+            background: #ff3b30;
+            color: #fff;
+            font-size: 18px;
+            cursor: pointer;
+        }
+        #call-status {
+            position: absolute;
+            top: 50px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.8);
+            padding: 10px 25px;
+            border-radius: 20px;
+            font-size: 16px;
+        }
+        
+        #incoming-call {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.95);
+            z-index: 3000;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+        #incoming-call h2 { font-size: 28px; margin-bottom: 10px; }
+        #incoming-call p { font-size: 20px; color: #4a9eff; margin-bottom: 30px; }
+        .incoming-buttons {
+            display: flex;
+            gap: 20px;
+        }
+        .incoming-btn {
+            padding: 20px 50px;
+            border-radius: 30px;
+            border: none;
+            font-size: 18px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+        .answer-btn { background: #34c759; color: #fff; }
+        .decline-btn { background: #ff3b30; color: #fff; }
+        
+        #direct-call {
+            padding: 20px;
+            text-align: center;
+        }
+        #direct-call h2 { margin-bottom: 15px; }
+        .code-input-group {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin: 20px 0;
+        }
+        .code-input {
+            width: 60px;
+            height: 70px;
+            font-size: 32px;
+            text-align: center;
+            border: 2px solid #333;
+            border-radius: 12px;
+            background: #1c1c1e;
+            color: #fff;
+            text-transform: uppercase;
+        }
+        #direct-call-btn {
+            width: 100%;
+            padding: 15px;
+            background: #4a9eff;
+            color: #fff;
+            border: none;
+            border-radius: 25px;
+            font-size: 18px;
+            cursor: pointer;
+        }
+        
+        #connection-status {
+            position: fixed;
+            top: 10px;
+            right: 10px;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            z-index: 5000;
+        }
+        .connected { background: #34c759; }
+        .disconnected { background: #ff3b30; }
+        .connecting { background: #ff9500; }
+        
+        .empty-state {
+            text-align: center;
+            padding: 50px;
+            color: #666;
+        }
+        
+        #debug-info {
+            position: fixed;
+            bottom: 10px;
+            left: 10px;
+            background: rgba(0,0,0,0.8);
+            padding: 10px;
+            border-radius: 10px;
+            font-size: 12px;
+            color: #888;
+            max-width: 300px;
+            z-index: 100;
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <div id="connection-status" class="disconnected">Disconnected</div>
+        
+        <div id="header">
+            <h1>🌙 NightCam</h1>
+            <div>Your Code: <span id="my-code">----</span></div>
+            
+            <div id="server-selector">
+                <input type="text" id="server-url-input" placeholder="Server URL (e.g., https://your-server.com)" value="">
+                <button id="connect-btn" onclick="manualConnect()">Connect</button>
+                <div class="ip-list" id="ip-list">
+                    Quick connect: 
+                    <span class="ip-item" onclick="selectServer('http://localhost:3000')">localhost</span>
+                </div>
+            </div>
+        </div>
+        
+        <div id="nav-tabs">
+            <div class="nav-tab active" onclick="showView('contacts')">👥 Contacts</div>
+            <div class="nav-tab" onclick="showView('groups')">👪 Groups</div>
+            <div class="nav-tab" onclick="showView('direct')">📞 Call</div>
+        </div>
+        
+        <div id="main-content">
+            <div id="contacts-view" class="view active">
+                <div id="contacts-list"></div>
+                <div class="empty-state" id="no-contacts">No contacts yet. Add someone by calling them!</div>
+            </div>
+            
+            <div id="groups-view" class="view">
+                <div id="groups-list"></div>
+                <div class="empty-state" id="no-groups">No groups yet. Create one!</div>
+                <button id="create-group-btn" onclick="showCreateGroupModal()">+</button>
+            </div>
+            
+            <div id="direct-view" class="view">
+                <div id="direct-call">
+                    <h2>Call by Code</h2>
+                    <p>Enter 4-digit code to call directly</p>
+                    <div class="code-input-group">
+                        <input type="text" class="code-input" id="dc0" maxlength="1">
+                        <input type="text" class="code-input" id="dc1" maxlength="1">
+                        <input type="text" class="code-input" id="dc2" maxlength="1">
+                        <input type="text" class="code-input" id="dc3" maxlength="1">
+                    </div>
+                    <button id="direct-call-btn" onclick="startDirectCall()">📞 Call</button>
+                </div>
+            </div>
+        </div>
+        
+        <div id="chat-view">
+            <div id="chat-header">
+                <button onclick="closeChat()" style="background:none;border:none;color:#fff;font-size:20px;">←</button>
+                <h2 id="chat-title">Chat</h2>
+                <button id="header-call-btn" onclick="callCurrentChat()" style="background:#34c759;color:#fff;border:none;padding:8px 15px;border-radius:15px;cursor:pointer;">📞</button>
+            </div>
+            <div id="chat-messages"></div>
+            <div id="chat-input-area">
+                <input type="text" id="chat-input" placeholder="Type a message..." onkeypress="if(event.key==='Enter')sendMessage()">
+                <button id="send-btn" onclick="sendMessage()">Send</button>
+                <button id="video-call-btn" onclick="callCurrentChat()">📹</button>
+            </div>
+        </div>
+    </div>
+    
+    <div id="create-group-modal" class="modal">
+        <div class="modal-content">
+            <h2>Create Group</h2>
+            <input type="text" class="modal-input" id="group-name" placeholder="Group Name">
+            <h3 style="margin:15px 0 10px;">Select Members:</h3>
+            <div class="member-list" id="member-selection"></div>
+            <div class="modal-buttons">
+                <button class="modal-btn secondary" onclick="closeModal('create-group-modal')">Cancel</button>
+                <button class="modal-btn primary" onclick="createGroup()">Create</button>
+            </div>
+        </div>
+    </div>
+    
+    <div id="video-box">
+        <video id="remote-video" autoplay playsinline></video>
+        <video id="local-video" autoplay playsinline muted></video>
+        <div id="call-status">Connecting...</div>
+        <div id="call-controls">
+            <button id="end-call-btn" onclick="endCall()">❌ End Call</button>
+        </div>
+    </div>
+    
+    <div id="incoming-call">
+        <h2>📞 Incoming Call</h2>
+        <p id="caller-info">Someone is calling...</p>
+        <div class="incoming-buttons">
+            <button class="incoming-btn answer-btn" onclick="answerCall()">✅ Answer</button>
+            <button class="incoming-btn decline-btn" onclick="declineCall()">❌ Decline</button>
+        </div>
+    </div>
+
+    <div id="debug-info">Waiting for connection...</div>
+
+    <script src="https://cdn.socket.io/4.6.1/socket.io.min.js"></script>
+    <script src="calling-client.js"></script>
+    <script>
+        // Initialize calling client
+        let client;
+        let user = { code: null, name: 'NightCam User' };
+        let contacts = new Map();
+        let groups = new Map();
+        let currentChat = null;
+        
+        window.onload = function() {
+            user.code = generateCode();
+            document.getElementById('my-code').textContent = user.code;
+            setupInputNavigation();
+            loadData();
+            
+            // Auto-connect if URL is set
+            const currentUrl = window.location.origin;
+            if (currentUrl && currentUrl !== 'null' && currentUrl !== 'file://') {
+const tunnelUrl = 'https://incurred-pond-guns-corresponding.trycloudflare.com';
+            }
+        };
+        
+        function generateCode() {
+            return Math.random().toString(36).substring(2, 6).toUpperCase();
+        }
+        
+        function manualConnect() {
+            const url = document.getElementById('server-url-input').value.trim();
+            if (!url) {
+                alert('Please enter a server URL');
+                return;
+            }
+            connectClient(url);
+        }
+        
+        function selectServer(url) {
+            document.getElementById('server-url-input').value = url;
+            connectClient(url);
+        }
+        
+        function connectClient(url) {
+            updateStatus('connecting', 'Connecting...');
+            updateDebug('Connecting to ' + url + '...');
+            
+            // Initialize the calling client
+            client = new CallingClient(url);
+            
+            // Override the client's socket events for our UI
+            client.socket.on('connect', () => {
+                updateStatus('connected', 'Connected');
+                updateDebug('Connected to ' + url);
+                client.socket.emit('register', { code: user.code, name: user.name });
+            });
+            
+            client.socket.on('connect_error', (err) => {
+                updateStatus('disconnected', 'Failed');
+                updateDebug('Connection failed');
+            });
+            
+            client.socket.on('disconnect', () => {
+                updateStatus('disconnected', 'Disconnected');
+                updateDebug('Disconnected from server');
+            });
+            
+            client.socket.on('registered', (data) => {
+                console.log('Registered:', data.code);
+            });
+            
+            client.socket.on('chat-message', (data) => {
+                receiveMessage(data);
+            });
+            
+            client.socket.on('group-message', (data) => {
+                receiveMessage({...data, isGroup: true});
+            });
+            
+            // Override incoming call handler
+            client.onIncomingCall = (data) => {
+                document.getElementById('caller-info').textContent = 
+                    (data.callerName || 'NightCam User') + ' (' + data.callerCode + ')';
+                document.getElementById('incoming-call').style.display = 'flex';
+                
+                if (!contacts.has(data.callerCode)) {
+                    addContact(data.callerCode, data.callerName || 'NightCam User');
+                }
+            };
+        }
+        
+        function updateStatus(status, text) {
+            const el = document.getElementById('connection-status');
+            el.className = status;
+            el.textContent = text;
+        }
+        
+        function updateDebug(info) {
+            document.getElementById('debug-info').textContent = info;
+        }
+        
+        function setupInputNavigation() {
+            ['dc0', 'dc1', 'dc2', 'dc3'].forEach((id, i) => {
+                const input = document.getElementById(id);
+                if (!input) return;
+                
+                input.addEventListener('input', (e) => {
+                    e.target.value = e.target.value.toUpperCase();
+                    if (e.target.value && i < 3) {
+                        const nextId = 'dc' + (i + 1);
+                        const next = document.getElementById(nextId);
+                        if (next) next.focus();
+                    }
+                });
+                
+                input.addEventListener('keydown', (e) => {
+                    if (e.key === 'Backspace' && !e.target.value && i > 0) {
+                        const prevId = 'dc' + (i - 1);
+                        const prev = document.getElementById(prevId);
+                        if (prev) prev.focus();
+                    }
+                });
+            });
+        }
+        
+        // Contacts & Groups
+        function addContact(code, name) {
+            if (code === user.code) return;
+            contacts.set(code, { code, name, messages: [] });
+            saveData();
+            renderContacts();
+        }
+        
+        function removeContact(code) {
+            contacts.delete(code);
+            saveData();
+            renderContacts();
+        }
+        
+        function createGroup() {
+            const name = document.getElementById('group-name').value.trim();
+            if (!name) {
+                alert('Enter a group name');
+                return;
+            }
+            
+            const selectedMembers = [];
+            document.querySelectorAll('.member-checkbox:checked').forEach(cb => {
+                selectedMembers.push(cb.value);
+            });
+            
+            if (selectedMembers.length === 0) {
+                alert('Select at least one member');
+                return;
+            }
+            
+            const groupId = 'G' + generateCode();
+            groups.set(groupId, {
+                id: groupId,
+                name: name,
+                members: [user.code, ...selectedMembers],
+                messages: []
+            });
+            
+            saveData();
+            renderGroups();
+            closeModal('create-group-modal');
+            document.getElementById('group-name').value = '';
+        }
+        
+        function deleteGroup(groupId) {
+            if (confirm('Delete this group?')) {
+                groups.delete(groupId);
+                saveData();
+                renderGroups();
+            }
+        }
+        
+        function showCreateGroupModal() {
+            const memberList = document.getElementById('member-selection');
+            memberList.innerHTML = '';
+            
+            contacts.forEach((contact, code) => {
+                const div = document.createElement('div');
+                div.className = 'member-item';
+                div.innerHTML = `
+                    <input type="checkbox" class="member-checkbox" value="${code}" id="cb-${code}">
+                    <label for="cb-${code}">${contact.name} (${code})</label>
+                `;
+                memberList.appendChild(div);
+            });
+            
+            if (contacts.size === 0) {
+                memberList.innerHTML = '<p style="color:#666;padding:10px;">Add contacts first!</p>';
+            }
+            
+            document.getElementById('create-group-modal').style.display = 'flex';
+        }
+        
+        // Rendering
+        function renderContacts() {
+            const list = document.getElementById('contacts-list');
+            const empty = document.getElementById('no-contacts');
+            
+            if (contacts.size === 0) {
+                list.innerHTML = '';
+                empty.style.display = 'block';
+                return;
+            }
+            
+            empty.style.display = 'none';
+            list.innerHTML = '';
+            
+            contacts.forEach((contact, code) => {
+                const div = document.createElement('div');
+                div.className = 'list-item';
+                div.innerHTML = `
+                    <div class="list-item-info" onclick="openChat('user', '${code}')">
+                        <h3>${contact.name}</h3>
+                        <p>${code}</p>
+                    </div>
+                    <div class="list-item-actions">
+                        <button class="action-btn msg-btn" onclick="openChat('user', '${code}')">💬</button>
+                        <button class="action-btn call-btn" onclick="callUser('${code}')">📞</button>
+                        <button class="action-btn delete-btn" onclick="removeContact('${code}')">🗑️</button>
+                    </div>
+                `;
+                list.appendChild(div);
+            });
+        }
+        
+        function renderGroups() {
+            const list = document.getElementById('groups-list');
+            const empty = document.getElementById('no-groups');
+            
+            if (groups.size === 0) {
+                list.innerHTML = '';
+                empty.style.display = 'block';
+                return;
+            }
+            
+            empty.style.display = 'none';
+            list.innerHTML = '';
+            
+            groups.forEach((group, id) => {
+                const div = document.createElement('div');
+                div.className = 'list-item';
+                div.innerHTML = `
+                    <div class="list-item-info" onclick="openChat('group', '${id}')">
+                        <h3>${group.name}</h3>
+                        <p>${group.members.length} members</p>
+                    </div>
+                    <div class="list-item-actions">
+                        <button class="action-btn msg-btn" onclick="openChat('group', '${id}')">💬</button>
+                        <button class="action-btn call-btn" onclick="callGroup('${id}')">📞</button>
+                        <button class="action-btn delete-btn" onclick="deleteGroup('${id}')">🗑️</button>
+                    </div>
+                `;
+                list.appendChild(div);
+            });
+        }
+        
+        function showView(viewName) {
+            document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+            document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+            
+            if (viewName === 'contacts') {
+                document.getElementById('contacts-view').classList.add('active');
+                document.querySelectorAll('.nav-tab')[0].classList.add('active');
+            } else if (viewName === 'groups') {
+                document.getElementById('groups-view').classList.add('active');
+                document.querySelectorAll('.nav-tab')[1].classList.add('active');
+            } else if (viewName === 'direct') {
+                document.getElementById('direct-view').classList.add('active');
+                document.querySelectorAll('.nav-tab')[2].classList.add('active');
+            }
+        }
+        
+        function closeModal(modalId) {
+            document.getElementById(modalId).style.display = 'none';
+        }
+        
+        // Chat
+        function openChat(type, id) {
+            currentChat = { type, id };
+            const chatView = document.getElementById('chat-view');
+            const title = document.getElementById('chat-title');
+            
+            if (type === 'user') {
+                const contact = contacts.get(id);
+                title.textContent = contact ? contact.name : id;
+            } else {
+                const group = groups.get(id);
+                title.textContent = group ? group.name : 'Group';
+            }
+            
+            chatView.style.display = 'flex';
+            renderMessages();
+            document.getElementById('chat-input').focus();
+        }
+        
+        function closeChat() {
+            document.getElementById('chat-view').style.display = 'none';
+            currentChat = null;
+        }
+        
+        function renderMessages() {
+            const container = document.getElementById('chat-messages');
+            container.innerHTML = '';
+            
+            if (!currentChat) return;
+            
+            let messages = [];
+            if (currentChat.type === 'user') {
+                const contact = contacts.get(currentChat.id);
+                messages = contact ? contact.messages : [];
+            } else {
+                const group = groups.get(currentChat.id);
+                messages = group ? group.messages : [];
+            }
+            
+            messages.forEach(msg => {
+                const div = document.createElement('div');
+                div.className = `message ${msg.from === user.code ? 'sent' : 'received'}`;
+                
+                let html = '';
+                if (currentChat.type === 'group' && msg.from !== user.code) {
+                    const sender = contacts.get(msg.from);
+                    html += `<div class="message-sender">${sender ? sender.name : msg.from}</div>`;
+                }
+                html += `<div>${escapeHtml(msg.text)}</div>`;
+                html += `<div class="message-time">${formatTime(msg.time)}</div>`;
+                
+                div.innerHTML = html;
+                container.appendChild(div);
+            });
+            
+            container.scrollTop = container.scrollHeight;
+        }
+        
+        function sendMessage() {
+            const input = document.getElementById('chat-input');
+            const text = input.value.trim();
+            if (!text || !currentChat || !client) return;
+            
+            const msg = {
+                from: user.code,
+                text: text,
+                time: Date.now()
+            };
+            
+            if (currentChat.type === 'user') {
+                const contact = contacts.get(currentChat.id);
+                if (contact) {
+                    contact.messages.push(msg);
+                    client.socket.emit('chat-message', {
+                        to: currentChat.id,
+                        from: user.code,
+                        fromName: user.name,
+                        text: text,
+                        time: msg.time
+                    });
+                }
+            } else {
+                const group = groups.get(currentChat.id);
+                if (group) {
+                    group.messages.push(msg);
+                    client.socket.emit('group-message', {
+                        groupId: currentChat.id,
+                        from: user.code,
+                        text: text,
+                        time: msg.time,
+                        members: group.members
+                    });
+                }
+            }
+            
+            saveData();
+            input.value = '';
+            renderMessages();
+        }
+        
+        function receiveMessage(data) {
+            if (data.isGroup) {
+                const group = groups.get(data.groupId);
+                if (group) {
+                    group.messages.push({
+                        from: data.from,
+                        text: data.text,
+                        time: data.time
+                    });
+                    saveData();
+                    if (currentChat && currentChat.id === data.groupId) {
+                        renderMessages();
+                    }
+                }
+            } else {
+                if (!contacts.has(data.from)) {
+                    addContact(data.from, data.fromName || 'NightCam User');
+                }
+                const contact = contacts.get(data.from);
+                contact.messages.push({
+                    from: data.from,
+                    text: data.text,
+                    time: data.time
+                });
+                saveData();
+                if (currentChat && currentChat.id === data.from) {
+                    renderMessages();
+                }
+            }
+        }
+        
+        // Video Calls
+        async function startDirectCall() {
+            const code = ['dc0', 'dc1', 'dc2', 'dc3'].map(id => 
+                document.getElementById(id).value.toUpperCase()
+            ).join('');
+            
+            if (code.length !== 4) {
+                alert('Enter 4-digit code');
+                return;
+            }
+            
+            callUser(code);
+        }
+        
+        function callUser(code) {
+            if (!client || !client.socket.connected) {
+                alert('Not connected to server');
+                return;
+            }
+            if (code === user.code) {
+                alert('Cannot call yourself');
+                return;
+            }
+            
+            if (!contacts.has(code)) {
+                addContact(code, 'NightCam User');
+            }
+            
+            document.getElementById('video-box').style.display = 'block';
+            document.getElementById('call-status').textContent = 'Calling ' + code + '...';
+            
+            client.startCall(code);
+        }
+        
+        function callGroup(groupId) {
+            const group = groups.get(groupId);
+            if (!group) return;
+            
+            group.members.forEach(member => {
+                if (member !== user.code) {
+                    callUser(member);
+                }
+            });
+        }
+        
+        function callCurrentChat() {
+            if (!currentChat) return;
+            if (currentChat.type === 'user') {
+                callUser(currentChat.id);
+            } else {
+                callGroup(currentChat.id);
+            }
+        }
+        
+        function answerCall() {
+            if (client && client.incomingCallData) {
+                document.getElementById('video-box').style.display = 'block';
+                document.getElementById('call-status').textContent = 'Connecting...';
+                client.answerCall(client.incomingCallData.offer, client.incomingCallData.callerCode);
+                document.getElementById('incoming-call').style.display = 'none';
+            }
+        }
+        
+        function declineCall() {
+            if (client && client.incomingCallData) {
+                client.socket.emit('reject-call', { callerCode: client.incomingCallData.callerCode });
+                client.incomingCallData = null;
+            }
+            document.getElementById('incoming-call').style.display = 'none';
+        }
+        
+        function endCall() {
+            if (client) {
+                if (client.currentCall && client.socket) {
+                    client.socket.emit('end-call', { targetCode: client.currentCall });
+                }
+                client.endCall();
+            }
+            document.getElementById('video-box').style.display = 'none';
+        }
+        
+        // Utilities
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        function formatTime(timestamp) {
+            const date = new Date(timestamp);
+            return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        }
+        
+        function saveData() {
+            localStorage.setItem('nightcam_contacts', JSON.stringify([...contacts]));
+            localStorage.setItem('nightcam_groups', JSON.stringify([...groups]));
+        }
+        
+        function loadData() {
+            const savedContacts = localStorage.getItem('nightcam_contacts');
+            const savedGroups = localStorage.getItem('nightcam_groups');
+            
+            if (savedContacts) {
+                contacts = new Map(JSON.parse(savedContacts));
+                renderContacts();
+            }
+            if (savedGroups) {
+                groups = new Map(JSON.parse(savedGroups));
+                renderGroups();
+            }
+        }
+        
+        window.addEventListener('beforeunload', () => {
+            if (client) client.endCall();
+        });
+    </script>
+</body>
+</html>
