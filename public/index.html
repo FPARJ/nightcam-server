@@ -558,18 +558,17 @@
         let groups = new Map();
         let currentChat = null;
         
-        window.onload = function() {
-            user.code = generateCode();
-            document.getElementById('my-code').textContent = user.code;
-            setupInputNavigation();
-            loadData();
-            
-            // Auto-connect if URL is set
-            const currentUrl = window.location.origin;
-            if (currentUrl && currentUrl !== 'null' && currentUrl !== 'file://') {
-const tunnelUrl = 'https://incurred-pond-guns-corresponding.trycloudflare.com';
-            }
-        };
+       window.onload = function() {
+    user.code = generateCode();
+    document.getElementById('my-code').textContent = user.code;
+    setupInputNavigation();
+    loadData();
+    
+    // Auto-connect to Railway
+    const tunnelUrl = 'https://nightcam-server-production.up.railway.app';
+    document.getElementById('server-url-input').value = tunnelUrl;
+    connectClient(tunnelUrl);
+};
         
         function generateCode() {
             return Math.random().toString(36).substring(2, 6).toUpperCase();
